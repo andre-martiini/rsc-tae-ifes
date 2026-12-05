@@ -1,5 +1,3 @@
-import { createRateLimiter } from '../shared/servidorLookup';
-
 type FeedbackNotificationPayload = {
   feedbackId?: string;
   feedback?: {
@@ -168,6 +166,22 @@ async function sendTelegramNotification(feedbackId: string, feedback: NonNullabl
 // Firestore, uma vez por feedback e dentro de um limite por IP e geral.
 // ponytail: limites em memória valem por instância da função; contador compartilhado se o volume crescer.
 const FIRESTORE_ID = /^[A-Za-z0-9]{20}$/;
+
+// Sem import de outro arquivo: as funções de api/ rodam como ESM na Vercel e não resolvem
+// caminho relativo sem extensão.
+function createRateLimiter(max: number, windowMs: number) {
+  const hits = new Map<string, number[]>();
+  return (key: string): boolean => {
+    const t = Date.now();
+    const recent = (hits.get(key) ?? []).filter((x) => t - x < windowMs);
+    const ok = recent.length < max;
+    if (ok) recent.push(t);
+    hits.set(key, recent);
+    if (hits.size > 5000) hits.clear();
+    return ok;
+  };
+}
+
 const porIp = createRateLimiter(5, 10 * 60_000);
 const geral = createRateLimiter(30, 60 * 60_000);
 const avisados = new Set<string>();
