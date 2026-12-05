@@ -1,3 +1,5 @@
+import { createRateLimiter } from '../shared/servidorLookup';
+
 type FeedbackNotificationPayload = {
   feedbackId?: string;
   feedback?: {
@@ -162,9 +164,42 @@ async function sendTelegramNotification(feedbackId: string, feedback: NonNullabl
   return { skipped: false };
 }
 
+// Sem login no sistema: o aviso só sai para chamadas do próprio site, com ID no formato do
+// Firestore, uma vez por feedback e dentro de um limite por IP e geral.
+// ponytail: limites em memória valem por instância da função; contador compartilhado se o volume crescer.
+const ORIGIN_OK = /^(https:\/\/rsc-tae-ifes(-[a-z0-9-]+)?\.vercel\.app|http:\/\/localhost:\d+)$/;
+const FIRESTORE_ID = /^[A-Za-z0-9]{20}$/;
+const porIp = createRateLimiter(5, 10 * 60_000);
+const geral = createRateLimiter(30, 60 * 60_000);
+const avisados = new Set<string>();
+
+function isAllowedOrigin(origin: string): boolean {
+  if (ORIGIN_OK.test(origin)) return true;
+  const appUrl = process.env.APP_URL;
+  try {
+    return !!appUrl && new URL(appUrl).origin === origin;
+  } catch {
+    return false;
+  }
+}
+
+function clientIp(request: Request): string {
+  return request.headers.get('x-real-ip')
+    || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    || 'desconhecido';
+}
+
 export async function handleFeedbackNotificationRequest(request: Request) {
   if (request.method !== 'POST') {
     return jsonResponse({ error: 'Metodo nao permitido.' }, { status: 405 });
+  }
+
+  if (!isAllowedOrigin(request.headers.get('origin') ?? '')) {
+    return jsonResponse({ error: 'Origem nao permitida.' }, { status: 403 });
+  }
+
+  if (!porIp(clientIp(request)) || !geral('geral')) {
+    return jsonResponse({ error: 'Muitos avisos. Aguarde alguns minutos.' }, { status: 429 });
   }
 
   let payload: FeedbackNotificationPayload;
@@ -174,17 +209,24 @@ export async function handleFeedbackNotificationRequest(request: Request) {
     return jsonResponse({ error: 'JSON invalido.' }, { status: 400 });
   }
 
-  const feedbackId = payload.feedbackId?.trim();
-  const feedback = payload.feedback;
+  const feedbackId = typeof payload?.feedbackId === 'string' ? payload.feedbackId.trim() : '';
+  const feedback = payload?.feedback;
 
-  if (!feedbackId || !feedback) {
+  if (!FIRESTORE_ID.test(feedbackId) || !feedback || typeof feedback !== 'object') {
     return jsonResponse({ error: 'feedbackId e feedback sao obrigatorios.' }, { status: 400 });
   }
+
+  if (avisados.has(feedbackId)) {
+    return jsonResponse({ ok: true, skipped: true, reason: 'duplicate' }, { status: 200 });
+  }
+  avisados.add(feedbackId);
+  if (avisados.size > 5000) avisados.clear();
 
   try {
     const result = await sendTelegramNotification(feedbackId, feedback);
     return jsonResponse({ ok: true, ...result }, { status: 200 });
   } catch (error) {
+    avisados.delete(feedbackId);
     console.error('feedback-notification telegram_failed', error);
     return jsonResponse({ error: 'Falha ao enviar notificacao Telegram.' }, { status: 502 });
   }
