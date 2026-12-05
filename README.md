@@ -100,7 +100,7 @@ Copie `.env.example` para `.env.local`. Arquivos `.env*` são ignorados pelo git
 |---|---|
 | `VITE_FIREBASE_*` (6 variáveis) | Envio de feedback. São públicas no navegador: a proteção vem das regras do Firebase |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_MESSAGE_THREAD_ID` | Aviso de novo feedback (somente no servidor) |
-| `APP_URL` | Link para o sistema no aviso do Telegram; em outro domínio, também é a origem aceita pelo aviso de feedback |
+| `APP_URL` | Link para o sistema no aviso do Telegram |
 | `DOCUMENT_PROXY_ALLOWED_HOSTS` | Domínios aceitos ao anexar por link. Padrão: `gedoc.ifes.edu.br`, `.edu.br`, `.gov.br`, `.leg.br`, `.jus.br` |
 
 ### Firebase (feedback)

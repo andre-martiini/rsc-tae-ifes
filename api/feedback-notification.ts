@@ -167,17 +167,16 @@ async function sendTelegramNotification(feedbackId: string, feedback: NonNullabl
 // Sem login no sistema: o aviso só sai para chamadas do próprio site, com ID no formato do
 // Firestore, uma vez por feedback e dentro de um limite por IP e geral.
 // ponytail: limites em memória valem por instância da função; contador compartilhado se o volume crescer.
-const ORIGIN_OK = /^(https:\/\/rsc-tae-ifes(-[a-z0-9-]+)?\.vercel\.app|http:\/\/localhost:\d+)$/;
 const FIRESTORE_ID = /^[A-Za-z0-9]{20}$/;
 const porIp = createRateLimiter(5, 10 * 60_000);
 const geral = createRateLimiter(30, 60 * 60_000);
 const avisados = new Set<string>();
 
-function isAllowedOrigin(origin: string): boolean {
-  if (ORIGIN_OK.test(origin)) return true;
-  const appUrl = process.env.APP_URL;
+/** O site chama a função no mesmo endereço em que está: a origem tem de ser o próprio host. */
+function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get('origin');
   try {
-    return !!appUrl && new URL(appUrl).origin === origin;
+    return !!origin && new URL(origin).host === new URL(request.url).host;
   } catch {
     return false;
   }
@@ -194,7 +193,7 @@ export async function handleFeedbackNotificationRequest(request: Request) {
     return jsonResponse({ error: 'Metodo nao permitido.' }, { status: 405 });
   }
 
-  if (!isAllowedOrigin(request.headers.get('origin') ?? '')) {
+  if (!isSameOrigin(request)) {
     return jsonResponse({ error: 'Origem nao permitida.' }, { status: 403 });
   }
 

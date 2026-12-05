@@ -24,6 +24,7 @@ describe('feedback-notification', () => {
 
   it('recusa outra origem ou chamada sem origem', async () => {
     expect((await post({ feedbackId: newId(), feedback }, { origin: 'https://exemplo.com', ip: '10.0.0.3' })).status).toBe(403);
+    expect((await post({ feedbackId: newId(), feedback }, { origin: 'https://rsc-tae-ifes-outro.vercel.app', ip: '10.0.0.3' })).status).toBe(403);
     expect((await post({ feedbackId: newId(), feedback }, { origin: '', ip: '10.0.0.3' })).status).toBe(403);
   });
 
