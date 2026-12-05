@@ -103,8 +103,6 @@ Copie `.env.example` para `.env.local`. Arquivos `.env*` são ignorados pelo git
 | `APP_URL` | Link para o sistema no aviso do Telegram |
 | `DOCUMENT_PROXY_ALLOWED_HOSTS` | Domínios aceitos ao anexar por link. Padrão: `gedoc.ifes.edu.br`, `.edu.br`, `.gov.br`, `.leg.br`, `.jus.br` |
 
-`GEMINI_API_KEY`, que ainda aparece em `.env.example`, `vite.config.ts` e `src/vite-env.d.ts`, é sobra do modelo inicial do projeto. **Não é usada; não precisa preencher.**
-
 ### Firebase (feedback)
 
 1. Crie um projeto no Firebase, registre um app Web e copie a configuração para as variáveis `VITE_FIREBASE_*`.
@@ -160,4 +158,4 @@ scripts/, shared/           carga de dados, exportação do rol, código compart
 
 ## Licença e contribuições
 
-Sugestões e correções são bem-vindas por issues e pull requests. O repositório ainda não tem um arquivo `LICENSE`; há arquivos com o cabeçalho `SPDX-License-Identifier: Apache-2.0`. Em caso de dúvida sobre reuso, abra uma issue.
+O código é distribuído sob a [Licença Apache 2.0](LICENSE). Sugestões e correções são bem-vindas por issues e pull requests.
